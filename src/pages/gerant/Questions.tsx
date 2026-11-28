@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import * as XLSX from 'xlsx'
 import { telecharger, versCsv } from '../../lib/csv'
 import { chargerQuestions } from '../../lib/donnees'
 import { COLONNES, analyserLignes, lireFichier, type ResultatAnalyse } from '../../lib/importQuestions'
@@ -98,10 +99,20 @@ export function Questions() {
     else setQuestions(questions.map((x) => (x.id === q.id ? { ...x, actif: !x.actif } : x)))
   }
 
+  const lignesBanque = () => questions.map((q) => [q.numero ?? '', q.module, q.question, q.reponse_a, q.reponse_b, q.reponse_c ?? '', q.reponse_d ?? '',
+    q.bonne_reponse, q.explication ?? '', q.type, q.niveau, q.source ?? '', q.actif ? 'Validée' : 'Désactivée'])
+
   function exporter() {
-    telecharger(`banque-questions-${new Date().toISOString().slice(0, 10)}.csv`, versCsv([...COLONNES],
-      questions.map((q) => [q.numero ?? '', q.module, q.question, q.reponse_a, q.reponse_b, q.reponse_c ?? '', q.reponse_d ?? '',
-        q.bonne_reponse, q.explication ?? '', q.type, q.niveau, q.source ?? '', q.actif ? 'Validée' : 'Désactivée'])))
+    telecharger(`banque-questions-${new Date().toISOString().slice(0, 10)}.csv`, versCsv([...COLONNES], lignesBanque()))
+  }
+
+  // Export Excel au format exact de l'import : on modifie le fichier puis on le réimporte
+  function exporterExcel() {
+    const ws = XLSX.utils.aoa_to_sheet([[...COLONNES], ...lignesBanque()])
+    ws['!cols'] = [6, 20, 60, 28, 28, 28, 28, 10, 60, 16, 12, 30, 12].map((wch) => ({ wch }))
+    const wb = XLSX.utils.book_new()
+    XLSX.utils.book_append_sheet(wb, ws, 'Questions')
+    XLSX.writeFile(wb, `Banque de questions boucherie ${new Date().toISOString().slice(0, 10)}.xlsx`)
   }
 
   const nbParModule = (m: string) => questions.filter((q) => q.actif && q.module === m).length
@@ -112,15 +123,16 @@ export function Questions() {
         <h1 style={{ margin: 0 }}>Banque de questions</h1>
         <div className="ligne">
           <label className="bouton petit" style={{ margin: 0 }}>
-            ⬆ Importer un fichier (CSV ou XLSX)
+            ⬆ Importer un fichier Excel (ou CSV)
             <input type="file" accept=".csv,.xlsx,.xls,.txt" hidden onChange={(e) => { void choisirFichier(e.target.files?.[0]); e.target.value = '' }} />
           </label>
           <button className="bouton petit secondaire" onClick={() => setEdition({ ...vide })}>＋ Ajouter une question</button>
-          <button className="bouton petit secondaire" onClick={exporter} disabled={!questions.length}>⬇ Exporter en CSV</button>
+          <button className="bouton petit secondaire" onClick={exporterExcel} disabled={!questions.length}>⬇ Exporter en Excel</button>
+          <button className="bouton petit secondaire" onClick={exporter} disabled={!questions.length}>⬇ CSV</button>
         </div>
       </div>
       <p className="discret" style={{ marginTop: 10 }}>
-        Colonnes attendues : {COLONNES.join(' | ')}. Seules les lignes au statut « Validée » sont importées. Un N° déjà connu met la question à jour.
+        Colonnes attendues : {COLONNES.join(' | ')}. Pour modifier la banque : « Exporter en Excel », modifiez le fichier, puis réimportez-le. Seules les lignes au statut « Validée » sont importées ; un N° déjà connu met la question à jour ; une ligne passée à un autre statut (« À corriger »…) est désactivée.
       </p>
       {msg && <div className={'alerte ' + (msg.ok ? 'ok' : 'erreur')}>{msg.t}</div>}
 
