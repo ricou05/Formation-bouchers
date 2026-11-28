@@ -59,7 +59,13 @@ export function FormationHaccp() {
     if (num + 1 < total) { setNum(num + 1); setChoix(null); return }
     setEtape('resultat')
     // La note est recalculée et enregistrée par la base (fonction enregistrer_haccp)
-    const { error } = await supabase.rpc('enregistrer_haccp', { p_nom: nomComplet, p_reponses: reponses })
+    let { error } = await supabase.rpc('enregistrer_haccp', { p_nom: nomComplet, p_reponses: reponses })
+    if (error && /enregistrer_haccp|PGRST202|function/i.test(error.message + (error.code ?? ''))) {
+      // Base pas encore mise à jour : ancien mode d'enregistrement
+      ;({ error } = await supabase.from('haccp_completions').insert({
+        employe_id: employe?.id, employee_name: nomComplet, score: bonnes, total_questions: total, passed: bonnes / total >= SEUIL_HACCP,
+      }))
+    }
     setEnreg(error ? { ok: false, t: 'Résultat non enregistré : ' + messageErreur(error) } : { ok: true, t: 'Résultat enregistré dans le registre HACCP.' })
     chargerHistorique()
   }
