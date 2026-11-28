@@ -304,3 +304,28 @@ grant usage on schema public to anon, authenticated;
 grant select, insert, update, delete on all tables in schema public to authenticated;
 grant usage, select on all sequences in schema public to authenticated;
 revoke all on all tables in schema public from anon;
+
+-- ---------------------------------------------------------------------
+--  Formation HACCP : registre des passages du quiz photo (ajout 2026-11-28)
+-- ---------------------------------------------------------------------
+create table if not exists public.haccp_completions (
+  id               bigint generated always as identity primary key,
+  employe_id       uuid references public.employes(id) on delete set null default auth.uid(),
+  employee_name    text not null,
+  score            integer not null check (score >= 0),
+  total_questions  integer not null check (total_questions > 0),
+  passed           boolean not null,
+  completed_at     timestamptz not null default now()
+);
+create index if not exists haccp_completions_employe on public.haccp_completions (employe_id, completed_at desc);
+alter table public.haccp_completions enable row level security;
+drop policy if exists haccp_select on public.haccp_completions;
+create policy haccp_select on public.haccp_completions for select to authenticated
+  using (employe_id = auth.uid() or public.est_gerant());
+drop policy if exists haccp_insert on public.haccp_completions;
+create policy haccp_insert on public.haccp_completions for insert to authenticated
+  with check (employe_id = auth.uid());
+drop policy if exists haccp_delete on public.haccp_completions;
+create policy haccp_delete on public.haccp_completions for delete to authenticated
+  using (public.est_gerant());
+grant select, insert, delete on public.haccp_completions to authenticated;

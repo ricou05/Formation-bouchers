@@ -14,6 +14,8 @@ import { FicheEmploye } from './pages/gerant/FicheEmploye'
 import { Questions } from './pages/gerant/Questions'
 import { Parametres } from './pages/gerant/Parametres'
 import { DetailTest } from './pages/DetailTest'
+import { FormationHaccp } from './pages/FormationHaccp'
+import { RegistreHaccp } from './pages/gerant/RegistreHaccp'
 
 export function App() {
   const { employe, chargement } = useAuth()
@@ -47,6 +49,8 @@ export function App() {
             <Route path="/gerant/questions" element={<Questions />} />
             <Route path="/gerant/parametres" element={<Parametres />} />
             <Route path="/gerant/test/:id" element={<DetailTest />} />
+            <Route path="/gerant/haccp" element={<RegistreHaccp />} />
+            <Route path="/haccp" element={<FormationHaccp />} />
             <Route path="*" element={<Navigate to="/gerant" replace />} />
           </>
         ) : (
@@ -56,6 +60,7 @@ export function App() {
             <Route path="/resultat/:id" element={<Resultat />} />
             <Route path="/revision/:id" element={<Revision />} />
             <Route path="/progression" element={<Progression />} />
+            <Route path="/haccp" element={<FormationHaccp />} />
             <Route path="/test-detail/:id" element={<DetailTest />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </>

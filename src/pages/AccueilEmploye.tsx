@@ -66,6 +66,15 @@ export function AccueilEmploye() {
         </Link>
       </div>
 
+      <h2 style={{ marginTop: 24 }}>Hygiène</h2>
+      <div className="grille">
+        <Link to="/haccp" className="tuile-module">
+          <span className="emoji">🧼</span>
+          <span className="nom">Formation HACCP</span>
+          <span className="discret">5 modules de cours + quiz photo de 10 questions (8/10 pour valider)</span>
+        </Link>
+      </div>
+
       <div className="carte" style={{ marginTop: 24 }}>
         <div className="ligne espace">
           <h2 style={{ margin: 0 }}>Mes badges</h2>

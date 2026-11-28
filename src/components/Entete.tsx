@@ -19,7 +19,7 @@ export function Entete() {
       <div className="entete-contenu">
         <Link to="/" className="marque">
           Formation Bouchers
-          <small>Raclette · Fondues · Pierrade</small>
+          <small>Raclette · Fondues · Pierrade · HACCP</small>
         </Link>
         {employe && (
           <nav className="actions">
@@ -28,11 +28,13 @@ export function Entete() {
                 <NavLink to="/gerant" end className={lien}>Tableau de bord</NavLink>
                 <NavLink to="/gerant/employes" className={lien}>Employés</NavLink>
                 <NavLink to="/gerant/questions" className={lien}>Questions</NavLink>
+                <NavLink to="/gerant/haccp" className={lien}>HACCP</NavLink>
                 <NavLink to="/gerant/parametres" className={lien}>Réglages</NavLink>
               </>
             ) : (
               <>
                 <NavLink to="/" end className={lien}>Accueil</NavLink>
+                <NavLink to="/haccp" className={lien}>Formation HACCP</NavLink>
                 <NavLink to="/progression" className={lien}>Ma progression</NavLink>
               </>
             )}
