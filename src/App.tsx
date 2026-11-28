@@ -4,6 +4,7 @@ import { useAuth } from './lib/auth'
 import { supabaseConfigure } from './lib/supabase'
 import { Connexion } from './pages/Connexion'
 import { AccueilEmploye } from './pages/AccueilEmploye'
+import { MenuFromage } from './pages/MenuFromage'
 import { PasserTest } from './pages/PasserTest'
 import { Resultat } from './pages/Resultat'
 import { Revision } from './pages/Revision'
@@ -56,6 +57,7 @@ export function App() {
         ) : (
           <>
             <Route path="/" element={<AccueilEmploye />} />
+            <Route path="/fromage" element={<MenuFromage />} />
             <Route path="/test/:mode" element={<PasserTest />} />
             <Route path="/resultat/:id" element={<Resultat />} />
             <Route path="/revision/:id" element={<Revision />} />

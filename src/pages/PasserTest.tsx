@@ -84,7 +84,7 @@ export function PasserTest() {
     return (
       <main className="page etroite">
         <div className="alerte erreur">{erreur}</div>
-        <button className="bouton secondaire" onClick={() => navigate('/')}>Retour à l’accueil</button>
+        <button className="bouton secondaire" onClick={() => navigate('/fromage')}>Retour aux tests fromage</button>
       </main>
     )
   }
@@ -121,7 +121,7 @@ export function PasserTest() {
         {envoi ? 'Enregistrement…' : index + 1 < tirage.length ? 'Question suivante →' : 'Terminer le test'}
       </button>
       <div className="centre" style={{ marginTop: 14 }}>
-        <button className="bouton petit secondaire" onClick={() => { if (confirm('Abandonner ce test ? Vos réponses ne seront pas enregistrées.')) navigate('/') }}>
+        <button className="bouton petit secondaire" onClick={() => { if (confirm('Abandonner ce test ? Vos réponses ne seront pas enregistrées.')) navigate('/fromage') }}>
           Abandonner
         </button>
       </div>
