@@ -192,3 +192,52 @@ tr.inactif td { opacity: 0.55; }
   .note-geante { font-size: 60px; }
   .carte { padding: 16px; }
 }
+
+/* ---------- Menus de choix (accueil salarié, rayon fromage) ---------- */
+.intro { font-size: 18px; margin: 0 0 18px; }
+.retour { display: inline-block; margin-bottom: 12px; font-weight: 700; text-decoration: none; font-size: 16px; }
+.choix-accueil { display: grid; gap: 16px; }
+.choix-principal {
+  display: flex; align-items: center; gap: 16px; padding: 22px 20px; min-height: 120px;
+  border-radius: var(--rayon); border: 3px solid var(--trait); background: var(--papier);
+  color: var(--ardoise); text-decoration: none; box-shadow: var(--ombre); position: relative;
+}
+.choix-principal:hover, .choix-principal:focus-visible { border-color: var(--fromage); }
+.choix-principal .emoji { font-size: 52px; line-height: 1; flex: none; }
+.choix-principal .texte { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; flex: 1; min-width: 0; }
+.choix-principal .nom { font-family: var(--titre); font-size: 26px; font-weight: 700; color: var(--bordeaux-fonce); line-height: 1.15; }
+.choix-principal .detail { font-size: 17px; }
+.choix-principal .fleche { font-size: 44px; line-height: 1; color: var(--bordeaux); flex: none; }
+.choix-principal.fromage { border-color: var(--fromage); background: #fff6df; }
+.choix-principal.hygiene { border-color: var(--sapin); background: var(--sapin-clair); }
+.choix-principal.hygiene .fleche { color: var(--sapin); }
+.choix-principal.conseille { background: var(--bordeaux); border-color: var(--bordeaux); color: var(--creme); }
+.choix-principal.conseille .nom { color: #fff; }
+.choix-principal.conseille .fleche { color: var(--fromage); }
+.choix-principal .etiquette {
+  position: absolute; top: -13px; left: 18px; background: var(--fromage); color: var(--bordeaux-fonce);
+  font-weight: 800; font-size: 14px; padding: 3px 12px; border-radius: 999px;
+}
+.pastille {
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+  width: 34px; height: 34px; border-radius: 50%; background: var(--bordeaux); color: #fff;
+  font-family: var(--texte); font-weight: 800; font-size: 18px;
+}
+.choix-principal > .pastille { position: absolute; top: -12px; left: -8px; box-shadow: var(--ombre); }
+.choix-principal.hygiene > .pastille { background: var(--sapin); }
+.titre-etape { display: flex; align-items: center; gap: 10px; margin-top: 26px; font-size: 22px; }
+.titre-etape + .choix-principal { margin-top: 18px; }
+.grille-rayons { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+@media (max-width: 520px) {
+  .choix-principal { padding: 20px 14px; gap: 12px; }
+  .choix-principal .emoji { font-size: 40px; }
+  .choix-principal .nom { font-size: 22px; }
+  .choix-principal .detail { font-size: 16px; }
+  .choix-principal > .pastille { left: -4px; }
+}
+@media (max-width: 520px) {
+  .grille-rayons { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .grille-rayons .tuile-module { min-height: 0; padding: 14px 12px; }
+  .grille-rayons .tuile-module .emoji { font-size: 32px; }
+  .grille-rayons .tuile-module .nom { font-size: 18px; }
+}

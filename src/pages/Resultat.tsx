@@ -83,7 +83,7 @@ export function Resultat() {
           })}
         </>
       )}
-      <Link to="/" className="bouton secondaire large">Retour à l’accueil</Link>
+      <Link to="/fromage" className="bouton secondaire large">Retour aux tests fromage</Link>
     </main>
   )
 }
