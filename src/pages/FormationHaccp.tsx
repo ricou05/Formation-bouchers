@@ -19,6 +19,7 @@ export function FormationHaccp() {
   const [num, setNum] = useState(0)
   const [choix, setChoix] = useState<string | null>(null)
   const [bonnes, setBonnes] = useState(0)
+  const [reponses, setReponses] = useState<string[]>([])
   const [enreg, setEnreg] = useState<{ ok: boolean; t: string } | null>(null)
   const [historique, setHistorique] = useState<Passage[]>([])
 
@@ -43,23 +44,22 @@ export function FormationHaccp() {
   }
 
   function lancerQuiz() {
-    setNum(0); setChoix(null); setBonnes(0); setEnreg(null)
+    setNum(0); setChoix(null); setBonnes(0); setReponses([]); setEnreg(null)
     setEtape('quiz')
   }
 
   function repondre(l: string) {
     if (choix) return
     setChoix(l)
+    setReponses((r) => [...r, l])
     if (l === QUIZ_HACCP[num].bonne) setBonnes((b) => b + 1)
   }
 
   async function suivante() {
     if (num + 1 < total) { setNum(num + 1); setChoix(null); return }
     setEtape('resultat')
-    const passed = bonnes / total >= SEUIL_HACCP
-    const { error } = await supabase.from('haccp_completions').insert({
-      employe_id: employe?.id, employee_name: nomComplet, score: bonnes, total_questions: total, passed,
-    })
+    // La note est recalculée et enregistrée par la base (fonction enregistrer_haccp)
+    const { error } = await supabase.rpc('enregistrer_haccp', { p_nom: nomComplet, p_reponses: reponses })
     setEnreg(error ? { ok: false, t: 'Résultat non enregistré : ' + messageErreur(error) } : { ok: true, t: 'Résultat enregistré dans le registre HACCP.' })
     chargerHistorique()
   }
