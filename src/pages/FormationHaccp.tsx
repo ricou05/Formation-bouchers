@@ -1,11 +1,11 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useAuth } from '../lib/auth'
-import { COURS_HACCP, QUIZ_HACCP, SEUIL_HACCP } from '../lib/haccp'
+import { COURS_HACCP, NIVEAUX_HACCP, SEUIL_HACCP } from '../lib/haccp'
 import { messageErreur, supabase } from '../lib/supabase'
 import { formatDate } from '../lib/texte'
 
 type Etape = 'identite' | 'cours' | 'quiz' | 'resultat'
-interface Passage { id: number; score: number; total_questions: number; passed: boolean; completed_at: string }
+interface Passage { id: number; niveau: number | null; score: number; total_questions: number; passed: boolean; completed_at: string }
 
 const CLE_NOM = 'haccp-nom'
 const lireNom = () => { try { return localStorage.getItem(CLE_NOM) ?? '' } catch { return '' } }
@@ -22,14 +22,19 @@ export function FormationHaccp() {
   const [reponses, setReponses] = useState<string[]>([])
   const [enreg, setEnreg] = useState<{ ok: boolean; t: string } | null>(null)
   const [historique, setHistorique] = useState<Passage[]>([])
+  const [niveau, setNiveau] = useState(1)
 
-  const total = QUIZ_HACCP.length
+  const niv = NIVEAUX_HACCP.find((n) => n.niveau === niveau) ?? NIVEAUX_HACCP[0]
+  const QUIZ = niv.questions
+  const total = QUIZ.length
+  const niveauValide = (n: number) => historique.some((h) => (h.niveau ?? 1) === n && h.passed)
+  const niveauOuvert = (n: number) => n === 1 || niveauValide(n - 1)
   const nomComplet = `${employe?.prenom ?? ''} ${nom.trim()}`.trim()
 
   const chargerHistorique = () => {
     if (!employe) return
-    void supabase.from('haccp_completions').select('id, score, total_questions, passed, completed_at')
-      .eq('employe_id', employe.id).order('completed_at', { ascending: false }).limit(5)
+    void supabase.from('haccp_completions').select('*')
+      .eq('employe_id', employe.id).order('completed_at', { ascending: false }).limit(20)
       .then(({ data }) => setHistorique((data as Passage[]) ?? []))
   }
   useEffect(chargerHistorique, [employe])
@@ -43,7 +48,8 @@ export function FormationHaccp() {
     setEtape('cours')
   }
 
-  function lancerQuiz() {
+  function lancerQuiz(n = niveau) {
+    setNiveau(n)
     setNum(0); setChoix(null); setBonnes(0); setReponses([]); setEnreg(null)
     setEtape('quiz')
   }
@@ -52,19 +58,17 @@ export function FormationHaccp() {
     if (choix) return
     setChoix(l)
     setReponses((r) => [...r, l])
-    if (l === QUIZ_HACCP[num].bonne) setBonnes((b) => b + 1)
+    if (l === QUIZ[num].bonne) setBonnes((b) => b + 1)
   }
 
   async function suivante() {
     if (num + 1 < total) { setNum(num + 1); setChoix(null); return }
     setEtape('resultat')
     // La note est recalculée et enregistrée par la base (fonction enregistrer_haccp)
-    let { error } = await supabase.rpc('enregistrer_haccp', { p_nom: nomComplet, p_reponses: reponses })
-    if (error && /enregistrer_haccp|PGRST202|function/i.test(error.message + (error.code ?? ''))) {
-      // Base pas encore mise à jour : ancien mode d'enregistrement
-      ;({ error } = await supabase.from('haccp_completions').insert({
-        employe_id: employe?.id, employee_name: nomComplet, score: bonnes, total_questions: total, passed: bonnes / total >= SEUIL_HACCP,
-      }))
+    let { error } = await supabase.rpc('enregistrer_haccp', { p_nom: nomComplet, p_reponses: reponses, p_niveau: niveau })
+    if (error && niveau === 1 && /PGRST202|function/i.test(error.message + (error.code ?? ''))) {
+      // Base pas encore passée aux niveaux : ancienne fonction (niveau 1 uniquement)
+      ;({ error } = await supabase.rpc('enregistrer_haccp', { p_nom: nomComplet, p_reponses: reponses }))
     }
     setEnreg(error ? { ok: false, t: 'Résultat non enregistré : ' + messageErreur(error) } : { ok: true, t: 'Résultat enregistré dans le registre HACCP.' })
     chargerHistorique()
@@ -74,7 +78,7 @@ export function FormationHaccp() {
     return (
       <main className="page etroite">
         <h1>🧼 Formation HACCP</h1>
-        <p>Formation interne Hygiène &amp; HACCP : 5 modules de cours, puis un quiz photo de {total} questions. Il faut {Math.round(SEUIL_HACCP * total)}/{total} pour valider.</p>
+        <p>Formation interne Hygiène &amp; HACCP : {COURS_HACCP.length} modules de cours, puis un quiz par niveau. Il faut 80 % de bonnes réponses pour valider un niveau ; le niveau 2 se débloque une fois le niveau 1 validé.</p>
         <form className="carte" onSubmit={commencer}>
           <div className="champ">
             <label>Prénom</label>
@@ -86,12 +90,26 @@ export function FormationHaccp() {
           </div>
           <button className="bouton large" disabled={!nom.trim()}>Commencer la formation</button>
         </form>
+        <div className="carte">
+          <h3>Les niveaux</h3>
+          {NIVEAUX_HACCP.map((n) => (
+            <div key={n.niveau} className="ligne espace" style={{ padding: '8px 0', gap: 12 }}>
+              <div>
+                <b>{n.titre}</b> {niveauValide(n.niveau) && <span className="badge ok">Validé</span>}
+                <div className="discret">{n.description} {n.questions.length} questions, {Math.ceil(SEUIL_HACCP * n.questions.length)}/{n.questions.length} pour valider.</div>
+              </div>
+              <button className="bouton petit secondaire" disabled={!nom.trim() || !niveauOuvert(n.niveau)} onClick={() => { ecrireNom(nom.trim()); lancerQuiz(n.niveau) }}>
+                {niveauOuvert(n.niveau) ? 'Quiz direct' : '🔒 Verrouillé'}
+              </button>
+            </div>
+          ))}
+        </div>
         {historique.length > 0 && (
           <div className="carte">
             <h3>Mes passages</h3>
             {historique.map((h) => (
               <div key={h.id} className="ligne espace" style={{ padding: '6px 0' }}>
-                <span>{formatDate(h.completed_at)}</span>
+                <span>{formatDate(h.completed_at)} · Niveau {h.niveau ?? 1}</span>
                 <span className={'badge ' + (h.passed ? 'ok' : 'ko')}>{h.score}/{h.total_questions} {h.passed ? '· Validé' : '· Non validé'}</span>
               </div>
             ))}
@@ -108,7 +126,7 @@ export function FormationHaccp() {
       <main className="page etroite">
         <div className="ligne espace">
           <span className="badge">Module {page + 1} / {COURS_HACCP.length}</span>
-          <button className="bouton petit secondaire" onClick={lancerQuiz}>Passer au quiz</button>
+          <button className="bouton petit secondaire" onClick={() => lancerQuiz(niveauOuvert(2) ? 2 : 1)}>Passer au quiz</button>
         </div>
         <div className="barre" style={{ margin: '12px 0 18px' }}><div style={{ width: `${((page + 1) / COURS_HACCP.length) * 100}%` }} /></div>
         <div className="carte">
@@ -121,7 +139,7 @@ export function FormationHaccp() {
         <div className="ligne espace">
           <button className="bouton secondaire" onClick={() => setPage(page - 1)} disabled={page === 0}>← Précédent</button>
           {dernier
-            ? <button className="bouton fromage" onClick={lancerQuiz}>Commencer le quiz photo →</button>
+            ? <button className="bouton fromage" onClick={() => lancerQuiz(niveauOuvert(2) ? 2 : 1)}>Quiz {niveauOuvert(2) ? 'niveau 2' : 'niveau 1'} →</button>
             : <button className="bouton" onClick={() => setPage(page + 1)}>Suivant →</button>}
         </div>
       </main>
@@ -129,16 +147,18 @@ export function FormationHaccp() {
   }
 
   if (etape === 'quiz') {
-    const qu = QUIZ_HACCP[num]
+    const qu = QUIZ[num]
     const juste = choix === qu.bonne
     return (
       <main className="page etroite">
         <div className="ligne espace">
-          <span className="badge">Question {num + 1} / {total}</span>
+          <span className="badge">Niveau {niveau} · Question {num + 1} / {total}</span>
           <span className="discret">{qu.module}</span>
         </div>
         <div className="barre" style={{ margin: '12px 0 14px' }}><div style={{ width: `${((num + (choix ? 1 : 0)) / total) * 100}%` }} /></div>
-        <img src={qu.photo} alt={qu.alt} style={{ width: '100%', borderRadius: 16, display: 'block', aspectRatio: '4 / 3', objectFit: 'cover', background: '#eadfcd' }} />
+        {qu.photo
+          ? <img src={qu.photo} alt={qu.alt ?? ''} style={{ width: '100%', borderRadius: 16, display: 'block', aspectRatio: '4 / 3', objectFit: 'cover', background: '#eadfcd' }} />
+          : <div className="badge" style={{ marginBottom: 4 }}>Cas pratique</div>}
         <div className="enonce">{qu.question}</div>
         <div className="choix">
           {qu.choix.map((c) => {
@@ -169,10 +189,11 @@ export function FormationHaccp() {
       <div className="carte centre">
         <div className="medaille" style={{ margin: '0 auto 12px', ...(reussi ? {} : { filter: 'grayscale(1)', opacity: 0.55 }) }}>🧼</div>
         <div className="note-geante">{bonnes}<small>/{total}</small></div>
-        <h2 style={{ marginTop: 10 }}>{reussi ? 'Formation HACCP validée' : 'Pas encore validée'}</h2>
+        <h2 style={{ marginTop: 10 }}>{reussi ? `Niveau ${niveau} validé` : `Niveau ${niveau} pas encore validé`}</h2>
         <p>{nomComplet} · {Math.round((bonnes / total) * 100)} % de bonnes réponses (minimum {Math.round(SEUIL_HACCP * 100)} %).</p>
         {enreg && <div className={'alerte ' + (enreg.ok ? 'ok' : 'erreur')}>{enreg.t}</div>}
-        {!reussi && <button className="bouton fromage large" onClick={lancerQuiz}>Recommencer le quiz</button>}
+        {!reussi && <button className="bouton fromage large" onClick={() => lancerQuiz()}>Recommencer le quiz</button>}
+        {reussi && niveau < NIVEAUX_HACCP.length && <button className="bouton fromage large" onClick={() => lancerQuiz(niveau + 1)}>Passer au niveau {niveau + 1} →</button>}
         <div className="ligne" style={{ justifyContent: 'center', marginTop: 12 }}>
           <button className="bouton secondaire" onClick={() => { setPage(0); setEtape('cours') }}>Revoir le cours</button>
           <button className="bouton secondaire" onClick={() => setEtape('identite')}>Terminer</button>

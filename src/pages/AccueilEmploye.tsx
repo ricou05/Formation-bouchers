@@ -58,8 +58,8 @@ export function AccueilEmploye() {
           <span className="emoji">🧼</span>
           <span className="texte">
             <span className="nom">Test hygiène (HACCP)</span>
-            <span className="detail">Formation en 5 modules, puis un quiz photo de 10 questions.</span>
-            {haccpValide && <span className="badge ok">✓ Formation validée</span>}
+            <span className="detail">Formation en 6 modules, puis 2 niveaux de quiz (photo, puis expert).</span>
+            {haccpValide && <span className="badge ok">✓ Niveau 1 validé</span>}
           </span>
           <span className="fleche" aria-hidden="true">›</span>
         </Link>
